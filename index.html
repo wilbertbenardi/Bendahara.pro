@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bendahara Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow-x: hidden;
+            zoom: 0.95; 
+        }
+        
+        @media (max-width: 640px) {
+            body { zoom: 1; }
+        }
+
+        .tab-active { @apply bg-indigo-600 text-white shadow-md; }
+        .hide { display: none !important; }
+        
+        .section-fade { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .scroll-list {
+            max-height: 40vh;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        .scroll-list::-webkit-scrollbar { display: none; }
+
+        input, button, textarea { font-size: 14px !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-20 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white p-4 sm:p-6 shadow-xl sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="text-center md:text-left">
+                <h1 class="text-lg sm:text-xl font-extrabold flex items-center justify-center md:justify-start gap-2">
+                    <span>💎</span> <span>Bendahara Pro</span>
+                </h1>
+                <p class="text-indigo-200 text-[9px] font-bold uppercase tracking-[0.2em]">Manajemen Kas Internal</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur-xl px-6 py-3 rounded-[20px] border border-white/20 w-full md:w-auto text-center md:text-right">
+                <p class="text-[8px] uppercase font-bold opacity-70 tracking-widest">Total Saldo Kas</p>
+                <p id="display-total-saldo" class="text-lg sm:text-2xl font-black font-mono tracking-tight">Rp 0</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+        
+        <!-- Navigation -->
+        <nav class="flex bg-white rounded-[20px] shadow-sm p-1.5 border border-slate-200 sticky top-20 sm:top-24 z-40 overflow-x-auto no-scrollbar gap-1.5">
+            <button onclick="switchTab('dashboard')" id="nav_dashboard" class="flex-1 min-w-[90px] px-3 py-3 rounded-[15px] text-[10px] font-bold transition-all tab-active">Beranda</button>
+            <button onclick="switchTab('rekap')" id="nav_rekap" class="flex-1 min-w-[90px] px-3 py-3 rounded-[15px] text-[10px] font-bold transition-all text-slate-500">Statistik</button>
+            <button onclick="switchTab('jurnal')" id="nav_jurnal" class="flex-1 min-w-[90px] px-3 py-3 rounded-[15px] text-[10px] font-bold transition-all text-slate-500">Jurnal</button>
+            <button onclick="switchTab('siswa')" id="nav_siswa" class="flex-1 min-w-[90px] px-3 py-3 rounded-[15px] text-[10px] font-bold transition-all text-slate-500">Siswa</button>
+            <button onclick="switchTab('settings')" id="nav_settings" class="flex-none px-4 py-3 rounded-[15px] text-[10px] font-bold transition-all text-slate-500">⚙️</button>
+        </nav>
+
+        <!-- Dashboard Section -->
+        <section id="sec-dashboard" class="section-fade space-y-6">
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="month-selector-container"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 bg-indigo-600 p-6 rounded-[30px] text-white flex flex-col sm:flex-row justify-between items-center shadow-xl gap-4">
+                    <div>
+                        <p class="text-indigo-200 text-[9px] font-black uppercase tracking-[0.2em] mb-1">Periode Saat Ini</p>
+                        <h2 id="display-active-month-name" class="text-2xl sm:text-3xl font-black italic">-</h2>
+                    </div>
+                    <button onclick="openModalPengeluaran()" class="bg-white text-indigo-600 px-6 py-4 rounded-[18px] text-[10px] font-black shadow-lg">💸 CATAT PENGELUARAN</button>
+                </div>
+                <div class="bg-white p-6 rounded-[30px] border border-slate-100 shadow-sm text-center lg:text-left">
+                    <p class="text-slate-400 text-[9px] font-black uppercase tracking-widest">Pengeluaran Bulan Ini</p>
+                    <p id="stat-expense-month" class="text-xl sm:text-2xl font-black text-rose-600 mt-1">Rp 0</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-[30px] shadow-sm border border-slate-100 flex flex-col">
+                    <h2 class="font-black text-slate-800 mb-4 text-[10px] uppercase tracking-[0.2em] flex items-center justify-between">
+                        <span>🕒 Riwayat Transaksi</span>
+                        <span id="trans-count-badge" class="bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-full text-[8px]">0</span>
+                    </h2>
+                    <div id="recent-logs" class="space-y-3 scroll-list pr-1"></div>
+                </div>
+                <div class="bg-white p-6 rounded-[30px] shadow-sm border border-slate-100">
+                    <h2 class="font-black text-slate-800 mb-4 text-[10px] uppercase tracking-[0.2em]">🚩 Perlu Ditagih</h2>
+                    <div id="tunggakan-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rekap Section -->
+        <section id="sec-rekap" class="hide section-fade space-y-6">
+            <div class="bg-white p-6 rounded-[30px] shadow-sm border border-slate-100 overflow-hidden text-center">
+                <h2 class="font-black text-slate-800 mb-6 text-[10px] uppercase tracking-widest">📈 Analisis Kas</h2>
+                <div class="flex items-end justify-between h-40 gap-3 pt-6 border-b border-slate-100" id="chart-container"></div>
+                <div class="flex justify-between mt-3 text-[9px] font-black text-slate-400 uppercase" id="chart-labels"></div>
+            </div>
+            <div class="bg-white p-6 rounded-[30px] shadow-sm border border-slate-100">
+                <h2 class="font-black text-slate-800 mb-4 text-[10px] uppercase tracking-widest">🏆 Siswa Paling Disiplin</h2>
+                <div id="leaderboard-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- Jurnal Section -->
+        <section id="sec-jurnal" class="hide section-fade space-y-4">
+            <div class="bg-white p-6 rounded-[30px] shadow-sm border border-slate-100">
+                <h2 class="font-black text-slate-800 mb-4 text-[10px] uppercase tracking-widest">Jurnal Harian</h2>
+                <textarea id="input-jurnal-text" placeholder="Catat kejadian..." class="w-full h-32 bg-slate-50 border border-slate-200 rounded-[20px] p-4 text-xs outline-none mb-3"></textarea>
+                <button onclick="addJurnal()" class="w-full bg-indigo-600 text-white py-4 rounded-[18px] font-black text-[11px] shadow-lg">SIMPAN JURNAL</button>
+            </div>
+            <div id="jurnal-list" class="space-y-3"></div>
+        </section>
+
+        <!-- Siswa Section -->
+        <section id="sec-siswa" class="hide section-fade space-y-4">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="search-siswa" oninput="renderSiswa()" placeholder="Cari nama siswa..." class="flex-1 bg-white border border-slate-200 rounded-[18px] px-6 py-4 text-xs outline-none shadow-sm">
+                <button onclick="openModalTambah()" class="bg-indigo-600 text-white px-8 py-4 rounded-[18px] font-black text-[11px]">TAMBAH SISWA</button>
+            </div>
+            <div id="siswa-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="sec-settings" class="hide section-fade space-y-4">
+            <div class="bg-white p-8 rounded-[35px] shadow-sm border border-slate-100 max-w-md mx-auto text-center">
+                <h2 class="font-black text-slate-800 mb-6 uppercase text-[10px] tracking-[0.3em]">Pengaturan</h2>
+                <div class="space-y-6">
+                    <div class="text-left">
+                        <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-2">Target Kas Bulanan</label>
+                        <input type="number" id="input-target-kas" class="w-full mt-1.5 bg-slate-50 border rounded-[15px] px-5 py-4 text-lg font-bold outline-none">
+                    </div>
+                    <button onclick="saveSettings()" class="w-full bg-indigo-600 text-white py-4 rounded-[18px] font-black text-[11px] shadow-lg">SIMPAN</button>
+                    <div class="pt-6 border-t border-slate-100">
+                        <button onclick="confirmReset()" class="w-full bg-rose-50 text-rose-600 py-3 rounded-[15px] text-[9px] font-black border border-rose-100 tracking-widest">RESET SEMUA DATA</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-pengeluaran" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hide flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-xs rounded-[35px] p-8 shadow-2xl section-fade">
+            <h3 class="font-black text-lg text-slate-800 mb-1">Pengeluaran</h3>
+            <div class="space-y-4 mt-4">
+                <input type="text" id="input-exp-name" placeholder="Nama Barang" class="w-full bg-slate-50 border rounded-[15px] px-5 py-4 font-bold outline-none">
+                <input type="number" id="input-exp-amount" placeholder="Nominal Rp" class="w-full bg-slate-50 border rounded-[15px] px-5 py-4 text-xl font-black text-rose-600 outline-none">
+                <button onclick="prosesPengeluaran()" class="w-full bg-rose-600 text-white py-4 rounded-[18px] font-black text-[11px]">SIMPAN</button>
+                <button onclick="closeModalPengeluaran()" class="w-full text-slate-400 text-[10px] font-bold">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-bayar" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hide flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-xs rounded-[35px] p-8 shadow-2xl section-fade text-center">
+            <h3 id="modal-siswa-name" class="font-black text-lg text-slate-800 mb-1"></h3>
+            <p id="modal-info-periode" class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-6"></p>
+            <div class="space-y-4">
+                <input type="number" id="input-bayar-nominal" class="w-full bg-slate-50 border-2 border-indigo-50 rounded-[15px] px-6 py-4 text-2xl font-black text-indigo-600 outline-none text-center">
+                <button onclick="prosesBayar()" class="w-full bg-slate-900 text-white py-4 rounded-[18px] font-black text-[11px]">SIMPAN</button>
+                <button onclick="closeModalBayar()" class="w-full text-slate-400 text-[10px] font-bold">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-tambah" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hide flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-xs rounded-[30px] p-8 shadow-2xl section-fade">
+            <h3 class="font-black text-lg text-slate-800 mb-1">Siswa Baru</h3>
+            <input type="text" id="new-siswa-name" placeholder="Nama Lengkap" class="w-full bg-slate-50 border rounded-[15px] px-5 py-4 mt-4 outline-none font-bold">
+            <div class="flex gap-2 mt-6">
+                <button onclick="closeModalTambah()" class="flex-1 bg-slate-100 py-4 rounded-[15px] font-bold text-slate-400 text-[10px]">BATAL</button>
+                <button onclick="tambahSiswa()" class="flex-1 bg-indigo-600 text-white py-4 rounded-[15px] font-black text-[10px]">SIMPAN</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const KEY_CONFIG = 'bp_prod_cfg_v2';
+        const KEY_STUDENTS = 'bp_prod_std_v2';
+        const KEY_LOGS = 'bp_prod_log_v2';
+        const KEY_JURNAL = 'bp_prod_jrn_v2';
+
+        const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        let currentYear = new Date().getFullYear();
+        let activeMonthIdx = new Date().getMonth();
+        
+        let config = JSON.parse(localStorage.getItem(KEY_CONFIG)) || { target: 20000 };
+        let students = JSON.parse(localStorage.getItem(KEY_STUDENTS)) || [];
+        let logs = JSON.parse(localStorage.getItem(KEY_LOGS)) || [];
+        let jurnal = JSON.parse(localStorage.getItem(KEY_JURNAL)) || [];
+        let activeStudentId = null;
+
+        function init() {
+            document.getElementById('input-target-kas').value = config.target;
+            renderMonthSelector();
+            syncUI();
+        }
+
+        function syncUI() {
+            localStorage.setItem(KEY_CONFIG, JSON.stringify(config));
+            localStorage.setItem(KEY_STUDENTS, JSON.stringify(students));
+            localStorage.setItem(KEY_LOGS, JSON.stringify(logs));
+            localStorage.setItem(KEY_JURNAL, JSON.stringify(jurnal));
+
+            const totalIn = logs.filter(l => l.type === 'income').reduce((s, l) => s + l.amount, 0);
+            const totalOut = logs.filter(l => l.type === 'expense').reduce((s, l) => s + l.amount, 0);
+            document.getElementById('display-total-saldo').innerText = `Rp ${(totalIn - totalOut).toLocaleString('id-ID')}`;
+
+            const period = `${activeMonthIdx}-${currentYear}`;
+            const expenseMonth = logs.filter(l => l.period === period && l.type === 'expense').reduce((s, l) => s + l.amount, 0);
+            document.getElementById('stat-expense-month').innerText = `Rp ${expenseMonth.toLocaleString('id-ID')}`;
+            document.getElementById('display-active-month-name').innerText = `${months[activeMonthIdx]} ${currentYear}`;
+
+            renderRecentLogs();
+            renderTunggakan();
+            renderSiswa();
+            renderJurnal();
+            renderLeaderboard();
+            renderChart();
+        }
+
+        function renderSiswa() {
+            const grid = document.getElementById('siswa-grid');
+            if (!grid) return;
+            
+            const search = document.getElementById('search-siswa').value.toLowerCase();
+            const period = `${activeMonthIdx}-${currentYear}`;
+            grid.innerHTML = '';
+            
+            const filtered = students.filter(s => s.name.toLowerCase().includes(search));
+            
+            filtered.forEach(s => {
+                const paid = logs.filter(l => l.studentId === s.id && l.period === period && l.type === 'income').reduce((sum, l) => sum + l.amount, 0);
+                const sisa = Math.max(0, config.target - paid);
+                const isLunas = sisa === 0;
+                
+                const card = document.createElement('div');
+                card.className = `bg-white p-5 rounded-[25px] border shadow-sm transition-all ${isLunas ? 'border-emerald-100 bg-emerald-50/10' : 'border-slate-100'}`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="overflow-hidden">
+                            <p class="font-black text-slate-800 truncate text-[10px] uppercase tracking-tight">${s.name}</p>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <p class="text-[10px] font-black ${isLunas ? 'text-emerald-500' : 'text-rose-500'}">Rp ${sisa.toLocaleString('id-ID')}</p>
+                        </div>
+                    </div>
+                    <div class="flex">
+                        ${!isLunas ? `<button onclick="openModalBayar('${s.id}')" class="w-full bg-indigo-600 text-white py-3 rounded-[15px] text-[10px] font-black uppercase tracking-wider shadow-lg shadow-indigo-200">BAYAR KAS</button>` : `<div class="w-full bg-emerald-100 text-emerald-600 py-3 rounded-[15px] text-[10px] font-black text-center uppercase">LUNAS ✓</div>`}
+                    </div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hide'));
+            document.getElementById(`sec-${id}`).classList.remove('hide');
+            document.querySelectorAll('nav button').forEach(b => {
+                b.classList.remove('tab-active'); b.classList.add('text-slate-500');
+            });
+            document.getElementById(`nav_${id}`).classList.add('tab-active');
+            syncUI();
+        }
+
+        function openModalTambah() { document.getElementById('modal-tambah').classList.remove('hide'); }
+        function closeModalTambah() { document.getElementById('modal-tambah').classList.add('hide'); }
+        function tambahSiswa() {
+            const name = document.getElementById('new-siswa-name').value.trim();
+            if(!name) return;
+            students.push({ id: crypto.randomUUID(), name });
+            document.getElementById('new-siswa-name').value = '';
+            closeModalTambah(); syncUI();
+        }
+
+        function openModalPengeluaran() { document.getElementById('modal-pengeluaran').classList.remove('hide'); }
+        function closeModalPengeluaran() { document.getElementById('modal-pengeluaran').classList.add('hide'); }
+        function prosesPengeluaran() {
+            const name = document.getElementById('input-exp-name').value;
+            const amount = parseInt(document.getElementById('input-exp-amount').value);
+            if(!name || !amount) return;
+            logs.unshift({ id: crypto.randomUUID(), type: 'expense', name, amount, period: `${activeMonthIdx}-${currentYear}`, timestamp: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+            closeModalPengeluaran(); syncUI();
+        }
+
+        function openModalBayar(id) {
+            activeStudentId = id;
+            const s = students.find(x => x.id === id);
+            if(!s) return;
+            const paid = logs.filter(l => l.studentId === s.id && l.period === `${activeMonthIdx}-${currentYear}` && l.type === 'income').reduce((sm, x) => sm + x.amount, 0);
+            document.getElementById('modal-siswa-name').innerText = s.name;
+            document.getElementById('input-bayar-nominal').value = config.target - paid;
+            document.getElementById('modal-bayar').classList.remove('hide');
+        }
+        function closeModalBayar() { document.getElementById('modal-bayar').classList.add('hide'); }
+        function prosesBayar() {
+            const val = parseInt(document.getElementById('input-bayar-nominal').value);
+            if(!val || !activeStudentId) return;
+            const s = students.find(x => x.id === activeStudentId);
+            if(!s) return;
+            logs.unshift({ id: crypto.randomUUID(), type: 'income', studentId: activeStudentId, name: s.name, amount: val, period: `${activeMonthIdx}-${currentYear}`, timestamp: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+            closeModalBayar(); syncUI();
+        }
+
+        function renderRecentLogs() {
+            const container = document.getElementById('recent-logs');
+            const filtered = logs.filter(l => l.period === `${activeMonthIdx}-${currentYear}`);
+            document.getElementById('trans-count-badge').innerText = filtered.length;
+            container.innerHTML = '';
+            if(filtered.length === 0) { container.innerHTML = `<p class="py-10 text-center text-slate-300 text-[9px] uppercase font-black">Kosong</p>`; return; }
+            filtered.forEach(l => {
+                const isExp = l.type === 'expense';
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-4 bg-slate-50 rounded-[18px] border border-slate-100";
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-[10px] flex items-center justify-center text-[7px] font-black ${isExp ? 'bg-rose-100 text-rose-600' : 'bg-indigo-100 text-indigo-600'}">${isExp ? 'OUT' : 'IN'}</div>
+                        <div><p class="text-[9px] font-black text-slate-800 uppercase">${l.name}</p><p class="text-[7px] text-slate-400 font-bold">${l.timestamp}</p></div>
+                    </div>
+                    <p class="text-[10px] font-black ${isExp ? 'text-rose-600' : 'text-indigo-600'}">${isExp ? '-' : '+'}${l.amount.toLocaleString('id-ID')}</p>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderTunggakan() {
+            const container = document.getElementById('tunggakan-list');
+            const period = `${activeMonthIdx}-${currentYear}`;
+            container.innerHTML = '';
+            const nunggak = students.filter(s => {
+                const paid = logs.filter(l => l.studentId === s.id && l.period === period && l.type === 'income').reduce((sm, x) => sm + x.amount, 0);
+                return paid < config.target;
+            });
+            if(nunggak.length === 0) { container.innerHTML = `<p class="py-6 text-center text-emerald-500 text-[8px] font-black">LUNAS ✓</p>`; return; }
+            nunggak.forEach(s => {
+                const paid = logs.filter(l => l.studentId === s.id && l.period === period && l.type === 'income').reduce((sum, l) => sum + l.amount, 0);
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center p-3 bg-rose-50/30 rounded-[15px]";
+                div.innerHTML = `<p class="text-[9px] font-bold text-slate-700">${s.name}</p><p class="text-[9px] font-black text-rose-600">Rp ${(config.target - paid).toLocaleString('id-ID')}</p>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderMonthSelector() {
+            const container = document.getElementById('month-selector-container');
+            container.innerHTML = '';
+            months.forEach((m, idx) => {
+                const btn = document.createElement('button');
+                const isActive = idx === activeMonthIdx;
+                btn.className = `px-5 py-2 rounded-full border text-[8px] font-black tracking-widest whitespace-nowrap ${isActive ? 'bg-indigo-600 text-white' : 'bg-white text-slate-400'}`;
+                btn.innerText = m.toUpperCase();
+                btn.onclick = () => { activeMonthIdx = idx; renderMonthSelector(); syncUI(); };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderJurnal() {
+            const container = document.getElementById('jurnal-list');
+            container.innerHTML = '';
+            jurnal.forEach(j => {
+                const div = document.createElement('div');
+                div.className = "bg-white p-4 rounded-[20px] shadow-sm border border-slate-100";
+                div.innerHTML = `<span class="text-[7px] font-black text-indigo-500 uppercase bg-indigo-50 px-2 py-0.5 rounded-full">${j.date}</span><p class="text-[11px] text-slate-700 mt-2 font-medium">${j.text}</p>`;
+                container.appendChild(div);
+            });
+        }
+
+        function addJurnal() {
+            const text = document.getElementById('input-jurnal-text').value.trim();
+            if(!text) return;
+            jurnal.unshift({ id: crypto.randomUUID(), text, date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) });
+            document.getElementById('input-jurnal-text').value = ''; syncUI();
+        }
+
+        function saveSettings() { config.target = parseInt(document.getElementById('input-target-kas').value); syncUI(); alert("Tersimpan!"); }
+        function confirmReset() { if(confirm("HAPUS SEMUA DATA?")) { localStorage.clear(); location.reload(); } }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard-list');
+            if(!container) return; container.innerHTML = '';
+            const rank = students.map(s => {
+                let count = 0;
+                for(let i=0; i<12; i++) if(logs.filter(l => l.studentId === s.id && l.period === `${i}-${currentYear}` && l.type === 'income').reduce((sm, x) => sm + x.amount, 0) >= config.target) count++;
+                return { ...s, count };
+            }).sort((a,b) => b.count - a.count).slice(0, 5);
+            rank.forEach((s, idx) => {
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 bg-slate-50 rounded-[15px]";
+                div.innerHTML = `<p class="text-[9px] font-black text-slate-800">#${idx+1} ${s.name}</p><span class="text-[7px] font-black text-emerald-500">${s.count} Bln Lunas</span>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderChart() {
+            const container = document.getElementById('chart-container');
+            const labelsEl = document.getElementById('chart-labels');
+            if(!container) return; container.innerHTML = ''; labelsEl.innerHTML = '';
+            const data = [];
+            for(let i = 5; i >= 0; i--) {
+                let m = activeMonthIdx - i; if(m < 0) m += 12;
+                const p = `${m}-${currentYear}`;
+                const inc = logs.filter(l => l.period === p && l.type === 'income').reduce((s, l) => s + l.amount, 0);
+                const exp = logs.filter(l => l.period === p && l.type === 'expense').reduce((s, l) => s + l.amount, 0);
+                data.push({ label: months[m].substring(0,3), inc, exp });
+            }
+            const maxVal = Math.max(...data.map(d => Math.max(d.inc, d.exp, 1)));
+            data.forEach(d => {
+                const group = document.createElement('div');
+                group.className = "flex-1 flex items-end justify-center gap-1 h-full";
+                group.innerHTML = `<div class="w-1.5 bg-indigo-500 rounded-t-full" style="height:${(d.inc/maxVal)*100}%"></div><div class="w-1.5 bg-rose-400 rounded-t-full" style="height:${(d.exp/maxVal)*100}%"></div>`;
+                container.appendChild(group);
+                const lbl = document.createElement('div');
+                lbl.className = "flex-1 text-center font-black opacity-60"; lbl.innerText = d.label;
+                labelsEl.appendChild(lbl);
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
